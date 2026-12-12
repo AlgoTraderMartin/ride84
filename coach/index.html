@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <meta name="color-scheme" content="dark">
+  <!-- PWA en iPhone: pantalla completa al abrirla desde el icono de inicio -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bitácora Gym">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <title>Ride84 Coach</title>
+  <!-- Todo local (sin CDN) para que funcione sin internet dentro del gimnasio -->
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="min-h-screen pb-24 selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- TOAST / NOTIFICACIÓN FLOTANTE -->
+  <div id="toastBanner" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] sm:max-w-md px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-base"></i>
+    <span id="toastMessage">Listo</span>
+  </div>
+
+  <!-- BARRA SUPERIOR FIJA (HEADER + CRONÓMETRO DE DESCANSO) -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <!-- Identidad y Estado de Sincronización -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-black text-base shadow-lg shadow-emerald-500/20 shrink-0">
+          <i class="fa-solid fa-dumbbell"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">Ride84 Coach</h1>
+            <span id="syncBadge" onclick="reconnectCloud()" class="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="syncText">Sync</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate" id="headerDateText">Miércoles 9 Dic • Tren Superior (L-X-V)</p>
+        </div>
+      </div>
+
+      <!-- Temporizador de Descanso Rápido -->
+      <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0">
+        <button onclick="openShortcutGuideModal()" id="installHintBtn" class="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition" title="Crear ícono en pantalla de inicio">
+          <i class="fa-solid fa-mobile-screen-button"></i> <span class="hidden sm:inline">Ícono App</span>
+        </button>
+        <div id="installHintDivider" class="h-4 w-[1px] bg-slate-700 mx-0.5"></div>
+        <button onclick="toggleRestTimer()" id="timerToggleBtn" class="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-400 hover:text-amber-300 transition" title="Iniciar / Pausar descanso">
+          <i class="fa-solid fa-stopwatch"></i>
+          <span id="timerDisplay">01:30</span>
+        </button>
+        <div class="h-4 w-[1px] bg-slate-700 mx-0.5"></div>
+        <button onclick="setRestPreset(60)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">60s</button>
+        <button onclick="setRestPreset(90)" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">90s</button>
+        <button onclick="resetRestTimer()" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300" title="Reiniciar"><i class="fa-solid fa-rotate-left"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MODAL: ACCESO DIRECTO EN PANTALLA DE INICIO (IPHONE / SAFARI) -->
+  <div id="shortcutGuideModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-white">Acceso Directo en tu iPhone</h3>
+        </div>
+        <button onclick="closeShortcutGuideModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Para abrir <b>Ride84 Coach</b> con 1 toque al llegar al gym:
+      </p>
+
+      <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5 text-xs text-slate-200">
+        <p><b>1.</b> Abre esta página en <b>Safari</b> en tu iPhone (desde Chrome u otra app no aparece la opción).</p>
+        <p><b>2.</b> En Safari, toca el botón <b>Compartir</b> <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-400"><i class="fa-solid fa-arrow-up-from-bracket"></i></span> en la barra inferior.</p>
+        <p><b>3.</b> Desliza hacia abajo y toca <b>"Agregar a inicio"</b> (<span class="text-emerald-400 font-bold">Add to Home Screen</span>).</p>
+        <p><b>4.</b> Confirma el nombre <b>Bitácora Gym</b> y pulsa <b>Agregar</b>. ¡Te quedará el ícono verde 🏋️ en tu pantalla principal!</p>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closeShortcutGuideModal()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+    <!-- =================================================================== -->
+    <!-- VISTA 1: ENTRENAR HOY (RUTINA ACTIVA EN EL GIMNASIO)                -->
+    <!-- =================================================================== -->
+    <section id="viewWorkout" class="space-y-4">
+      <!-- Banner Contexto Diario (Hoy Miércoles) -->
+      <div id="mondayFocusBanner" class="bg-gradient-to-r from-emerald-950/90 via-slate-900 to-sky-950/80 border border-emerald-500/35 rounded-2xl p-3.5 sm:p-4 shadow-md space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <i class="fa-solid fa-calendar-check mr-1"></i> Plan Lunes • Miércoles • Viernes
+            </span>
+            <span class="text-xs font-extrabold text-white">Tren Superior (Con Dips y Barras • Sin Piernas)</span>
+          </div>
+          <span class="text-[11px] text-amber-300 font-semibold">Piernas: Mar/Jue PM (Próx. Fase)</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          <b>Regla fija L-X-V:</b> <span id="bannerTodayText">Hoy miércoles toca</span> <b>Tren Superior completo (cero piernas)</b> cerrando siempre antes del core con <b>Dips (Fondos)</b> y <b>Barras / Pull-ups parciales (progresión colgado)</b>, más <i>Planks</i> isométricas. Las piernas quedan reservadas para martes y jueves en la tarde cuando iniciemos esa fase.
+        </p>
+        <div class="flex flex-wrap gap-1.5 pt-0.5 text-[11px]">
+                                      </div>
+      </div>
+
+      <!-- Nota de hoy del coach y plan -->
+      <div id="coachCard"></div>
+      <div id="planCard"></div>
+
+      <!-- Selector de Rutina (Tabs superiores) -->
+      <div class="bg-cardbg border border-slate-800 p-1.5 rounded-2xl grid grid-cols-3 gap-1.5 shadow-md">
+        <button onclick="selectRoutine('upper')" id="tabRoutineUpper" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow">
+          <i class="fa-solid fa-person-rays"></i> L-X-V: Tren Sup.
+        </button>
+        <button onclick="selectRoutine('legs_tue_thu')" id="tabRoutineLegs" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-person-walking"></i> Mar/Jue PM: Piernas
+        </button>
+        <button onclick="selectRoutine('custom')" id="tabRoutineCustom" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i> Personalizada
+        </button>
+      </div>
+
+      <!-- Barra de Métricas en Vivo de la Sesión -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 text-center">
+          <span class="block text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Series Listas</span>
+          <span id="statCompletedSets" class="font-mono text-lg sm:text-2xl font-extrabold text-emerald-400">0/0</span>
+        </div>
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 text-center">
+          <span class="block text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Volumen Total</span>
+          <span id="statTotalVolume" class="font-mono text-lg sm:text-2xl font-extrabold text-sky-400">0 <small class="text-xs font-normal text-slate-400">lbs</small></span>
+        </div>
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 text-center">
+          <span class="block text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Récords Hoy</span>
+          <span id="statPrCount" class="font-mono text-lg sm:text-2xl font-extrabold text-amber-400">0 🏆</span>
+        </div>
+      </div>
+
+      <!-- Encabezado de Lista de Ejercicios + Botón Agregar -->
+      <div class="flex items-center justify-between pt-1">
+        <div>
+          <h2 id="routineHeading" class="text-base sm:text-lg font-extrabold text-white">Lunes • Miércoles • Viernes • Tren Superior (Sin Piernas)</h2>
+          <p class="text-xs text-slate-400">Incluye Dips y Barras (progresión parcial) antes de Planks. Marca cada serie al completarla.</p>
+        </div>
+        <button onclick="openExerciseModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-extrabold flex items-center gap-1.5 transition shrink-0">
+          <i class="fa-solid fa-plus"></i> Ejercicio
+        </button>
+      </div>
+
+      <!-- Contenedor Dinámico de Tarjetas de Ejercicios -->
+      <div id="exerciseListContainer" class="space-y-3">
+        <!-- Renderizado por JS -->
+      </div>
+
+      <!-- Notas de Sesión y Botón Finalizar Entrenamiento -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-slate-300 mb-1">Fecha de Entrenamiento</label>
+            <input type="date" id="workoutDateInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="flex-[2]">
+            <label class="block text-xs font-bold text-slate-300 mb-1">Notas de Energía / Digestión / Sensaciones</label>
+            <input type="text" id="workoutNotesInput" placeholder="Ej. Buena energía, piernas frescas..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <button onclick="saveCompletedWorkout()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar Entrenamiento en Historial
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 2: CARDIO & GARMIN CONNECT                                    -->
+    <!-- =================================================================== -->
+    <section id="viewCardio" class="hidden space-y-4">
+      <!-- Encabezado de Equipo Garmin -->
+      <div class="bg-gradient-to-r from-sky-950/90 via-slate-900 to-cyan-950/80 border border-sky-500/35 rounded-2xl p-4 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                <i class="fa-solid fa-satellite-dish mr-1"></i> Garmin Connect
+              </span>
+              <span class="text-[11px] text-slate-400 font-semibold">Ciclismo &amp; Carrera</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">Garmin Edge 1030 + Pedales de Potencia + Banda HR</h2>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="requestGarminRefresh()" id="btnGarminRefresh" class="flex-1 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 disabled:opacity-50 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-rotate"></i> Actualizar Garmin
+            </button>
+            <button onclick="copyCardioSummaryToClipboard()" class="flex-1 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+              <i class="fa-regular fa-copy"></i> Copiar Resumen
+            </button>
+          </div>
+        </div>
+        <p id="garminRefreshStatus" class="text-[11px] text-slate-400 mt-2">En la versión Ride84, Garmin se conecta solo. Mientras tanto puedes importar tus archivos abajo.</p>
+      </div>
+
+      <!-- Resumen Semanal / Acumulado Cardio -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 text-center">
+          <span class="block text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Millas Bici</span>
+          <span id="statCardioBikeMiles" class="font-mono text-lg sm:text-2xl font-extrabold text-sky-400">0.0</span>
+          <span class="block text-[10px] text-slate-500">mi acumuladas</span>
+        </div>
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 text-center">
+          <span class="block text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Carrera a Pie</span>
+          <span id="statCardioRunMins" class="font-mono text-lg sm:text-2xl font-extrabold text-emerald-400">0</span>
+          <span class="block text-[10px] text-slate-500">min totales</span>
+        </div>
+        <div class="bg-cardbg border border-slate-800 rounded-2xl p-3 text-center">
+          <span class="block text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Potencia Media</span>
+          <span id="statCardioAvgWatts" class="font-mono text-lg sm:text-2xl font-extrabold text-amber-400">--</span>
+          <span class="block text-[10px] text-slate-500">vatios (W)</span>
+        </div>
+      </div>
+
+      <!-- SECCIÓN A: CONEXIÓN AUTOMÁTICA CON GARMIN CONNECT (.ICS) -->
+      <div class="bg-cardbg border-2 border-sky-500/40 rounded-2xl p-4 shadow-lg shadow-sky-500/5 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40 mb-1">
+              Sincronización Automática Principal
+            </span>
+            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-calendar-days text-sky-400"></i> A. Enlace Privado iCal de Garmin Connect (.ics)
+            </h3>
+            <p class="text-xs text-slate-400">Pega tu URL privada de calendario para importar tus rodadas y corridas automáticamente.</p>
+          </div>
+          <button onclick="toggleGarminGuide()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold border border-slate-700 transition shrink-0">
+            <i class="fa-solid fa-circle-question mr-1"></i> Guía 3 pasos
+          </button>
+        </div>
+
+        <!-- Guía Desplegable de 3 Pasos -->
+        <div id="garminGuideBox" class="bg-slate-950/90 border border-sky-500/30 rounded-xl p-3 text-xs text-slate-300 space-y-1.5">
+          <p class="font-extrabold text-sky-300">Cómo obtener tu enlace privado en Garmin Connect:</p>
+          <p>1. Abre <b>Garmin Connect Web</b> (<span class="font-mono text-slate-400">connect.garmin.com</span>) y entra en <b>Calendario</b>.</p>
+          <p>2. Toca el <b>icono de engranaje</b> (arriba a la derecha) y selecciona <b>Publicar calendario</b>.</p>
+          <p>3. Copia el enlace <span class="font-mono text-sky-300">.ics</span> generado, pégalo aquí abajo y presiona <b>Sincronizar Ahora</b>.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url" id="inputGarminIcsUrl" placeholder="https://connect.garmin.com/modern/calendar/export/..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-sky-500">
+          <button onclick="saveAndSyncGarminIcs()" id="btnSyncGarminIcs" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition shrink-0">
+            <i class="fa-solid fa-rotate"></i> Sincronizar Ahora
+          </button>
+        </div>
+        <p id="garminIcsStatusText" class="text-[11px] text-slate-400">
+          Usa respaldo multi-proxy CORS automático para descargar tu calendario desde Garmin Connect sin bloqueos.
+        </p>
+      </div>
+
+      <!-- SECCIÓN B: IMPORTADOR DE ARCHIVOS GARMIN (.CSV / .FIT / .ICS) -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-file-import text-emerald-400"></i> B. Importar Archivos Garmin (.FIT / .CSV / .ICS)
+          </h3>
+          <p class="text-xs text-slate-400">Extrae distancia (mi), tiempo, velocidad media/máx, potencia media/máx (W), cadencia y FC.</p>
+        </div>
+
+        <label for="garminFileInput" id="garminDropZone" class="block cursor-pointer border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-950/70 hover:bg-slate-900/90 rounded-2xl p-5 text-center transition">
+          <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center mx-auto mb-2">
+            <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+          </div>
+          <p class="text-xs sm:text-sm font-extrabold text-white">Toca aquí para seleccionar archivos de Garmin</p>
+          <p class="text-[11px] text-slate-400 mt-1">Soporta binarios <span class="font-mono text-emerald-300">.FIT</span> (Edge 1030), <span class="font-mono text-sky-300">.CSV</span> (Activities.csv) y <span class="font-mono text-amber-300">.ICS</span></p>
+          <input type="file" id="garminFileInput" accept=".csv,.fit,.ics,text/csv,text/calendar" multiple="" onchange="handleGarminFileUpload(event)" class="hidden">
+        </label>
+      </div>
+
+      <!-- SECCIÓN C: REGISTRO RÁPIDO EN 1 TOQUE -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-400"></i> C. Registro Rápido (1 Toque)
+          </h3>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="applyQuickCardioPreset('sabado45')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-extrabold transition">
+              + Sábado 45.35 mi
+            </button>
+            <button type="button" onclick="applyQuickCardioPreset('weston')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-extrabold transition">
+              + Ride84 Sábado
+            </button>
+          </div>
+        </div>
+
+        <form onsubmit="saveQuickCardioForm(event)" class="space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Tipo de Sesión</label>
+              <select id="inputCardioType" onchange="toggleBrickFields()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-sky-500">
+                <option value="cycling">Ciclismo de Ruta</option>
+                <option value="indoor">Zwift / Wahoo Trainer</option>
+                <option value="brick">Brick (Bici + Carrera)</option>
+                <option value="running">Carrera a Pie</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Fecha</label>
+              <input type="date" id="inputCardioDate" required="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-sky-500">
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Título / Ruta</label>
+              <input type="text" id="inputCardioTitle" placeholder="Ej. Ride84 Sábado" required="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Distancia (mi)</label>
+              <input type="number" step="0.01" id="inputCardioDistance" placeholder="45.35" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-sky-300 focus:outline-none focus:border-sky-500">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Duración (min)</label>
+              <input type="number" step="1" id="inputCardioDuration" placeholder="121" required="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-white focus:outline-none focus:border-sky-500">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Potencia Media (W)</label>
+              <input type="number" step="1" id="inputCardioWatts" placeholder="181" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-amber-300 focus:outline-none focus:border-sky-500">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">FC Media (bpm)</label>
+              <input type="number" step="1" id="inputCardioHr" placeholder="151" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-rose-300 focus:outline-none focus:border-sky-500">
+            </div>
+          </div>
+
+          <div id="brickExtraRow" class="hidden grid-cols-2 gap-2 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-amber-300 mb-1">Carrera Transición (min)</label>
+              <input type="number" step="1" id="inputBrickRunMins" value="30" placeholder="30" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold text-emerald-300 focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-amber-300 mb-1">Vel. Media (mph)</label>
+              <input type="number" step="0.1" id="inputCardioSpeed" placeholder="22.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono font-bold text-sky-300 focus:outline-none focus:border-amber-400">
+            </div>
+          </div>
+
+          <div>
+            <input type="text" id="inputCardioNotes" placeholder="Notas: relevos en punta, sprints, sensaciones, electrolitos..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition">
+            <i class="fa-solid fa-plus-circle mr-1"></i> Guardar Actividad Cardio / Garmin
+          </button>
+        </form>
+      </div>
+
+      <!-- LISTA CRONOLÓGICA DE ACTIVIDADES CARDIO & GARMIN -->
+      <div class="space-y-2.5 pb-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-route text-sky-400"></i> Historial Cardio &amp; Garmin
+          </h3>
+          <span id="totalCardioBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">0 actividades</span>
+        </div>
+        <div id="cardioActivitiesList" class="space-y-2.5">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 3: HISTORIAL Y GRÁFICOS DE PROGRESO                           -->
+    <!-- =================================================================== -->
+    <section id="viewHistory" class="hidden space-y-4">
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">Progreso de Fuerza y Récords (PRs)</h2>
+            <p class="text-xs text-slate-400">Selecciona un ejercicio para ver su evolución histórica de peso máximo.</p>
+          </div>
+          <select id="chartExerciseSelect" onchange="renderProgressChart()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
+            <!-- Opciones cargadas dinámicamente -->
+          </select>
+        </div>
+
+        <div class="relative h-56 sm:h-64 w-full bg-slate-950/70 rounded-xl p-2 border border-slate-800/80">
+          <canvas id="progressChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabla de Mejores Marcas Personales (PRs) -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-extrabold text-amber-400 flex items-center gap-2">
+            <i class="fa-solid fa-trophy"></i> Mejores Marcas Personales (PRs)
+          </h3>
+          <button onclick="copySummaryToClipboard()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1.5 transition">
+            <i class="fa-regular fa-copy"></i> Copiar Resumen
+          </button>
+        </div>
+        <div id="prGridContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- Bitácora Cronológica de Entrenamientos -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-extrabold text-white">Bitácora de Sesiones Guardadas</h3>
+          <span id="totalSessionsBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">0 sesiones</span>
+        </div>
+        <div id="sessionHistoryList" class="space-y-2.5">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISTA 4: PERFIL, COMPOSICIÓN CORPORAL Y SALUD                       -->
+    <!-- =================================================================== -->
+    <section id="viewHealth" class="hidden space-y-4">
+      <!-- Tarjeta Principal de Perfil -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-xl font-black">
+              <i class="fa-solid fa-user"></i>
+            </div>
+            <div>
+              <h2 id="profileDisplayName" class="text-base sm:text-lg font-extrabold text-white">Tu nombre</h2>
+              <p class="text-xs text-slate-400" id="profileDisplayMeta">Completa tu perfil</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Ciclismo + Pesas
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5">
+            <span class="block text-[10px] uppercase text-slate-400 font-bold">Peso Actual</span>
+            <span id="profileLatestWeight" class="font-mono text-base sm:text-lg font-extrabold text-white">—</span>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5">
+            <span class="block text-[10px] uppercase text-slate-400 font-bold">Grasa Corporal</span>
+            <span id="profileLatestFat" class="font-mono text-base sm:text-lg font-extrabold text-emerald-400">—</span>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5">
+            <span class="block text-[10px] uppercase text-slate-400 font-bold">Estatura</span>
+            <span class="font-mono text-base sm:text-lg font-extrabold text-sky-400">—</span>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-2.5">
+            <span class="block text-[10px] uppercase text-slate-400 font-bold">IMC Estimado</span>
+            <span id="profileBmi" class="font-mono text-base sm:text-lg font-extrabold text-amber-400">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Protocolo Clínico y Nutricional -->
+      <div class="bg-cardbg border border-amber-500/30 rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="flex items-center gap-2 text-amber-400">
+          <i class="fa-solid fa-shield-heart text-base"></i>
+          <h3 class="text-sm sm:text-base font-extrabold">Tu protocolo de salud y alimentación</h3>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-1 text-xs">
+          <p class="text-slate-300 leading-relaxed">Aquí van las indicaciones de <b>tu médico</b> y de <b>tu nutricionista</b>: condiciones a cuidar, qué evitar en el gym y tu plan de alimentación.</p>
+          <p class="text-slate-400 leading-relaxed">Esta app no da consejos médicos: solo te ayuda a seguir lo que te indicaron.</p>
+        </div>
+      </div>
+
+      <!-- Registro de Peso y Porcentaje de Grasa -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+        <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+          <i class="fa-solid fa-weight-scale text-emerald-400"></i> Registrar Peso y % de Grasa
+        </h3>
+        <form onsubmit="addBiometricEntry(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Fecha</label>
+            <input type="date" id="bioDateInput" required="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Peso (lbs)</label>
+            <input type="number" step="0.1" id="bioWeightInput" placeholder="180.0" required="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">% Grasa</label>
+            <input type="number" step="0.1" id="bioFatInput" placeholder="16.8" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-white font-mono">
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+              + Guardar
+            </button>
+          </div>
+        </form>
+
+        <div id="biometricHistoryList" class="space-y-2 pt-1">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- Composición Corporal (Bioimpedancia) y Medidas en cm -->
+      <div class="bg-cardbg border border-emerald-500/30 rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-ruler-combined text-emerald-400"></i> Medidas Corporales (cm) y Bioimpedancia
+          </h3>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Base Plan Maestro
+          </span>
+        </div>
+
+        <!-- Tarjetas Resumen de Bioimpedancia (Último Control) -->
+        <div id="bioimpedanceSummaryGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+          <!-- Renderizado por JS -->
+        </div>
+
+        <!-- Tabla Comparativa de Medidas Corporales -->
+        <div id="bodyMeasurementsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <!-- Renderizado por JS -->
+        </div>
+
+        <!-- Formulario para Registrar Nuevas Medidas -->
+        <details class="bg-slate-950/75 border border-slate-800 rounded-xl p-3">
+          <summary class="text-xs font-extrabold text-emerald-400 cursor-pointer select-none flex items-center justify-between">
+            <span><i class="fa-solid fa-plus-circle mr-1"></i> Registrar Nuevo Control de Medidas (cm)</span>
+            <span class="text-[10px] text-slate-400">Tocar para abrir</span>
+          </summary>
+          <form onsubmit="addBodyMeasurementsEntry(event)" class="space-y-2.5 pt-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Fecha</label>
+                <input type="date" id="measDateInput" required="" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Cintura (cm)</label>
+                <input type="number" step="0.5" id="measWaistInput" placeholder="93.0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Pecho (cm)</label>
+                <input type="number" step="0.5" id="measChestInput" placeholder="102.0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Muslo (cm)</label>
+                <input type="number" step="0.5" id="measThighInput" placeholder="59.0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Bíceps (cm)</label>
+                <input type="number" step="0.5" id="measBicepsInput" placeholder="36.0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Cadera (cm)</label>
+                <input type="number" step="0.5" id="measHipsInput" placeholder="100.0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">Cuello (cm)</label>
+                <input type="number" step="0.5" id="measNeckInput" placeholder="39.0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white font-mono">
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+              Guardar Medidas Corporales
+            </button>
+          </form>
+        </details>
+
+        <div id="measurementsHistoryList" class="space-y-1.5">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- Alimentación y salud diaria de Garmin -->
+      <div id="foodCard"></div>
+      <div id="garminDailyCard"></div>
+
+      <!-- Bitácora de Controles Médicos y Endoscopias -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+        <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+          <i class="fa-solid fa-file-medical text-sky-400"></i> Controles Médicos
+        </h3>
+        <form onsubmit="addMedicalLabEntry(event)" class="space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="date" id="labDateInput" required="" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white font-mono">
+            <input type="text" id="labTitleInput" placeholder="Ej. Chequeo anual / Analítica" required="" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="labNotesInput" placeholder="Resultados clave, indicaciones o ajuste de dosis..." required="" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm shrink-0">
+              Guardar
+            </button>
+          </div>
+        </form>
+        <div id="medicalLabsList" class="space-y-2 pt-1">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- Archivo de salud: exámenes e informes escaneados -->
+      <div class="bg-cardbg border border-sky-500/30 rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-folder-open text-sky-400"></i> Archivo de Salud
+          </h3>
+          <label for="healthFileInput" class="cursor-pointer px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Subir examen
+          </label>
+          <input type="file" id="healthFileInput" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple onchange="handleHealthFileSelected(event)" class="hidden">
+        </div>
+        <p id="healthFilesStatus" class="text-[11px] text-slate-400 leading-relaxed">Sube el PDF o la foto del resultado. Tu PC lo lee sola, saca la fecha y los valores, y lo deja arriba en Controles Médicos. El original queda guardado.</p>
+        <div id="healthFilesList" class="space-y-2"></div>
+      </div>
+
+      <!-- Respaldo de Datos (Backup JSON completo) -->
+      <div class="bg-cardbg border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-database text-emerald-400"></i> Respaldo de Datos (Backup JSON)
+          </h3>
+          <span id="storageModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Guardado en este dispositivo
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Toda la bitácora vive en este dispositivo y funciona sin internet. Exporta un archivo para respaldarla o pasarla a otro teléfono.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportBackup()" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-file-export"></i> Exportar Backup
+          </button>
+          <label for="backupFileInput" class="cursor-pointer py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-file-import"></i> Importar Backup
+          </label>
+          <input type="file" id="backupFileInput" accept=".json,application/json" onchange="handleBackupFileSelected(event)" class="hidden">
+        </div>
+        <div id="backupImportConfirm" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-2">
+          <p id="backupImportSummary" class="text-xs text-amber-200 leading-relaxed"></p>
+          <div class="flex gap-2">
+            <button type="button" onclick="cancelImportBackup()" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Cancelar</button>
+            <button type="button" onclick="confirmImportBackup()" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Reemplazar mis datos</button>
+          </div>
+        </div>
+        <p id="backupStatusText" class="text-[11px] text-slate-400 leading-relaxed"></p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR (4 PESTAÑAS TÁCTILES PARA CELULAR) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1 px-2 py-2">
+      <button onclick="switchMainTab('workout')" id="navBtnWorkout" class="py-2 px-1 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1 font-extrabold text-[11px] sm:text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition">
+        <i class="fa-solid fa-dumbbell text-sm"></i>
+        <span>Entrenar Hoy</span>
+      </button>
+      <button onclick="switchMainTab('cardio')" id="navBtnCardio" class="py-2 px-1 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1 font-bold text-[11px] sm:text-xs text-slate-400 hover:text-white hover:bg-slate-800/60 transition">
+        <i class="fa-solid fa-person-biking text-sm"></i>
+        <span>Cardio &amp; Garmin</span>
+      </button>
+      <button onclick="switchMainTab('history')" id="navBtnHistory" class="py-2 px-1 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1 font-bold text-[11px] sm:text-xs text-slate-400 hover:text-white hover:bg-slate-800/60 transition">
+        <i class="fa-solid fa-chart-simple text-sm"></i>
+        <span>Historial y PRs</span>
+      </button>
+      <button onclick="switchMainTab('health')" id="navBtnHealth" class="py-2 px-1 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1 font-bold text-[11px] sm:text-xs text-slate-400 hover:text-white hover:bg-slate-800/60 transition">
+        <i class="fa-solid fa-heart-pulse text-sm"></i>
+        <span>Perfil &amp; Salud</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- BOTÓN Y CHAT DEL COACH: la pregunta viaja a la PC de Martín y vuelve respondida -->
+  <button type="button" id="coachFab" onclick="openCoachChat()" class="fixed right-3 z-40 px-3.5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs shadow-xl shadow-emerald-500/30 flex items-center gap-1.5 transition" style="bottom: calc(5.4rem + env(safe-area-inset-bottom))">
+    <i class="fa-solid fa-comments"></i> Coach
+  </button>
+  <div id="coachChatModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-3">
+    <div class="bg-slate-900 border border-emerald-500/40 rounded-t-2xl sm:rounded-2xl w-full max-w-md flex flex-col shadow-2xl" style="height: min(88vh, 720px); padding-bottom: env(safe-area-inset-bottom)">
+      <div class="flex items-center justify-between gap-2 p-4 border-b border-slate-800">
+        <div>
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-user-doctor text-emerald-400"></i> Tu coach</h3>
+          <p class="text-[10px] text-slate-400">Lee tus entrenamientos y tu próximo evento. (Ejemplo en esta versión)</p>
+        </div>
+        <button onclick="closeCoachChat()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="coachChatList" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+      <form onsubmit="sendCoachQuestion(event)" class="p-3 border-t border-slate-800 flex gap-2">
+        <input type="text" id="coachChatInput" autocomplete="off" placeholder="Ej. ¿Cómo entreno para un 5K?" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shrink-0"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TÉCNICA DEL EJERCICIO (animación hecha en la app, sin archivo de video) -->
+  <div id="techniqueModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl w-full max-w-md p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="techniqueTitle" class="text-base font-extrabold text-white">Técnica</h3>
+        <button onclick="closeTechnique()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="techniqueStage" class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden"></div>
+      <div class="flex items-center justify-between gap-2">
+        <span id="techniquePhase" class="text-sm font-extrabold text-white">—</span>
+        <span id="techniqueBreath" class="px-3 py-1 rounded-full text-[11px] font-black border"></span>
+      </div>
+      <div id="techniqueMuscles" class="flex flex-wrap gap-1.5"></div>
+      <ul id="techniqueCues" class="space-y-1.5 text-xs text-slate-300 leading-relaxed"></ul>
+      <p class="text-[10px] text-slate-500">Animación de referencia hecha para tu bitácora. No reemplaza a un entrenador.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR / EDITAR EJERCICIO -->
+  <div id="exerciseModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-extrabold text-white">Agregar Ejercicio</h3>
+        <button onclick="closeExerciseModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveExerciseForm(event)" class="space-y-3">
+        <input type="hidden" id="editExerciseId">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Nombre del Ejercicio / Máquina</label>
+          <input type="text" id="inputExName" required="" placeholder="Ej. Incline Dumbbell Press" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Rutina</label>
+            <select id="inputExRoutine" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+              <option value="upper">L-X-V: Tren Superior (Sin Piernas)</option>
+              <option value="legs_tue_thu">Mar/Jue PM: Piernas (Próx. Fase)</option>
+              <option value="custom">Personalizada</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Grupo Muscular</label>
+            <input type="text" id="inputExMuscle" placeholder="Ej. Pecho / Hombro" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Series</label>
+            <input type="number" id="inputExSets" min="1" max="8" value="3" required="" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Reps Objetivo</label>
+            <input type="text" id="inputExReps" value="10–12" required="" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Peso Base (lbs)</label>
+            <input type="number" step="2.5" id="inputExWeight" value="40" required="" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Nota Técnica / Cuidado Postural</label>
+          <input type="text" id="inputExNotes" placeholder="Ej. Exhalar al empujar, sin arquear espalda..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Días fijos <span class="font-normal text-slate-500">(ninguno = todos los días de la rutina)</span></label>
+          <div class="grid grid-cols-7 gap-1">
+            <button type="button" data-exday="1" onclick="toggleFormDay(1)">Lun</button>
+            <button type="button" data-exday="2" onclick="toggleFormDay(2)">Mar</button>
+            <button type="button" data-exday="3" onclick="toggleFormDay(3)">Mié</button>
+            <button type="button" data-exday="4" onclick="toggleFormDay(4)">Jue</button>
+            <button type="button" data-exday="5" onclick="toggleFormDay(5)">Vie</button>
+            <button type="button" data-exday="6" onclick="toggleFormDay(6)">Sáb</button>
+            <button type="button" data-exday="0" onclick="toggleFormDay(0)">Dom</button>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">Ej.: Chest Press Lun y Vie, Iso-Lateral Mié: la app muestra solo el que toca ese día.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Posición en la rutina <span class="font-normal text-slate-500">(1 = primero; vacío = junto a su grupo muscular)</span></label>
+          <input type="number" min="1" step="1" id="inputExPos" placeholder="Automática" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeExerciseModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">Guardar Ejercicio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chart.js local, configuración opcional de nube y lógica de la bitácora -->
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script src="js/pwa.js" defer></script>
+</body>
+</html>

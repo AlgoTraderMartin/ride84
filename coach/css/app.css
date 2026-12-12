@@ -1,0 +1,56 @@
+/* =============================================================================
+   app.css - Estilos propios de la bitacora (los mismos del original) mas el
+   ajuste para iPhone a pantalla completa. Los utilitarios vienen de tailwind.css.
+   ============================================================================= */
+body {
+  background-color: #090d16;
+  color: #f8fafc;
+  font-family: 'Inter', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Scrollbar sutil */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  opacity: 1;
+}
+
+/* iPhone instalado en pantalla de inicio: la app ocupa toda la pantalla, asi
+   que la barra de arriba y la de abajo dejan libre el notch y la raya de inicio.
+   En el resto de los navegadores estos valores son 0 y no cambia nada. */
+header.sticky {
+  padding-top: env(safe-area-inset-top);
+}
+nav.fixed {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body.pb-24 {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+#toastBanner {
+  top: calc(0.75rem + env(safe-area-inset-top));
+}
+
+/* Ya instalada en la pantalla de inicio: se oculta el boton que explica como
+   instalarla, y el titulo gana ese lugar. */
+@media (display-mode: standalone) {
+  #installHintBtn,
+  #installHintDivider {
+    display: none;
+  }
+}
+html.instalada #installHintBtn,
+html.instalada #installHintDivider {
+  display: none;
+}
