@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ride84 app · Prototype</title>
+<meta name="theme-color" content="#0B0B0B">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0B0B0B; --card:#151515; --card2:#1C1C1C; --line:#262626; --text:#FFFFFF; --muted:#B8B8B8; --dim:#8F8F8F; --accent:#FFD400;
+          --z1:#8F8F8F; --z2:#3B82F6; --z3:#22C55E; --z4:#FFD400; --z5:#F97316; --z6:#EF4444; --tab:64px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #000; color: var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  .phone { max-width: 440px; margin: 0 auto; min-height: 100vh; background: var(--bg); position: relative; padding-bottom: calc(var(--tab) + env(safe-area-inset-bottom)); }
+  header.top { position: sticky; top: 0; z-index: 5; background: rgba(11,11,11,.92); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 18px 12px; border-bottom: 1px solid var(--line); }
+  .word { font-family: 'Archivo Black', sans-serif; font-size: 20px; letter-spacing: -.3px; }
+  .word span { color: var(--accent); }
+  .word .proto { color: #000; }
+  .proto { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #000; background: var(--accent); border-radius: 999px; padding: 3px 8px; margin-left: 8px; vertical-align: 3px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 14px; cursor: pointer; }
+  main { padding: 16px 18px 24px; }
+  section.view { display: none; }
+  section.view.on { display: block; }
+  h2 { font-family: 'Archivo Black', sans-serif; font-size: 24px; margin: 4px 0 14px; letter-spacing: -.3px; }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); margin: 0 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .muted { color: var(--muted); }
+  .dim { color: var(--dim); font-size: 13px; }
+
+  /* countdown */
+  .count .ev { font-family: 'Archivo Black', sans-serif; font-size: 22px; margin: 2px 0 12px; }
+  .cd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cd div { background: var(--card2); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .cd b { display: block; font-family: 'Archivo Black', sans-serif; font-size: 28px; color: var(--accent); line-height: 1; }
+  .cd span { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .8px; }
+
+  /* workout */
+  .wo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .wo-name { font-family: 'Archivo Black', sans-serif; font-size: 20px; }
+  .wo-min { font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 12px 0; gap: 2px; align-items: flex-end; }
+  .bar i { display: block; border-radius: 3px; }
+  .steps { list-style: none; padding: 0; margin: 0; }
+  .steps li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .steps li:first-child { border-top: 0; }
+  .zchip { min-width: 34px; text-align: center; font-weight: 800; font-size: 12px; border-radius: 6px; padding: 3px 0; color: #000; }
+  .steps .w { margin-left: auto; color: var(--dim); font-size: 13px; white-space: nowrap; }
+  .rep { font-size: 12px; color: var(--accent); font-weight: 700; padding: 6px 0 0; }
+  .desc { font-size: 14px; color: var(--muted); margin: 0 0 4px; line-height: 1.4; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 800; cursor: pointer; }
+  .btn.solid { background: var(--accent); color: #000; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.full { width: 100%; margin-top: 12px; }
+  .btn.done { background: #1f3b22; color: #8BE59A; }
+  .rest { font-size: 15px; color: var(--muted); padding: 6px 0; }
+  .phase { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--card2); color: var(--muted); margin-bottom: 12px; }
+
+  /* plan */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 14px; }
+  .seg button { border: 0; background: transparent; border-radius: 9px; padding: 9px 4px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); line-height: 1.15; }
+  .seg button small { display: block; font-weight: 500; font-size: 10.5px; color: var(--dim); }
+  .seg button.on { background: var(--accent); color: #000; }
+  .seg button.on small { color: #3a3200; }
+  .month { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 10px; }
+  .month b { font-family: 'Archivo Black', sans-serif; font-size: 18px; }
+  .month button { border: 1px solid var(--line); background: var(--card); width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 16px; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal .dow { font-size: 11px; color: var(--dim); font-weight: 700; padding: 4px 0; }
+  .cal button { aspect-ratio: 1 / 1.08; border: 1px solid transparent; background: var(--card); border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 600; font-size: 14px; padding: 0; position: relative; }
+  .cal button.out { visibility: hidden; }
+  .cal button.today { border-color: var(--muted); }
+  .cal button.sel { border-color: var(--accent); background: #232000; }
+  .cal button.ev { background: var(--accent); color: #000; }
+  .cal .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .cal .ok { position: absolute; top: 3px; right: 5px; font-size: 10px; color: #8BE59A; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; font-size: 11px; color: var(--dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* search, lists */
+  .search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 6px 4px 14px; margin-bottom: 16px; }
+  .search input { flex: 1; border: 0; background: transparent; outline: none; padding: 10px 0; font-size: 16px; }
+  .search button { border: 0; background: var(--accent); color: #000; border-radius: 10px; width: 40px; height: 40px; cursor: pointer; font-size: 17px; }
+  .row { display: flex; gap: 14px; align-items: center; }
+  .date-tile { width: 56px; flex: none; text-align: center; background: var(--card2); border-radius: 12px; padding: 8px 0; }
+  .date-tile b { display: block; font-family: 'Archivo Black', sans-serif; font-size: 22px; line-height: 1; }
+  .date-tile span { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+  .ev-name { font-weight: 800; font-size: 16px; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); margin-right: 6px; }
+  .pill.y { background: var(--accent); color: #000; }
+  .grp h3 { margin: 0 0 4px; font-size: 18px; }
+  .grp ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .empty { text-align: center; padding: 22px 10px; color: var(--muted); }
+  .note { font-size: 12px; color: var(--dim); text-align: center; margin-top: 6px; }
+
+  /* store */
+  .chips { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; }
+  .chips button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .chips button.on { background: var(--text); color: #000; border-color: var(--text); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .prod { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .prod .img { aspect-ratio: 1; background: linear-gradient(135deg, #1d1d1d, #111); display: grid; place-items: center; font-family: 'Archivo Black', sans-serif; color: #333; font-size: 26px; }
+  .prod .img em { font-style: normal; color: var(--accent); }
+  .prod .t { padding: 10px 12px 12px; }
+  .prod .t b { display: block; font-size: 14px; }
+  .prod .t span { font-size: 12px; color: var(--dim); }
+
+  /* tab bar */
+  nav.tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; height: calc(var(--tab) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: rgba(11,11,11,.96); backdrop-filter: blur(10px); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 10; }
+  nav.tabs button { border: 0; background: transparent; color: var(--dim); font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+  nav.tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav.tabs button.on { color: var(--accent); }
+
+  /* profile sheet */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 20; display: none; }
+  .sheet { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; z-index: 21; padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); display: none; }
+  .sheet.on, .sheet-bg.on { display: block; }
+  .sheet .grab { width: 40px; height: 4px; background: var(--line); border-radius: 4px; margin: 0 auto 14px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--dim); margin-bottom: 6px; }
+  .field input, .field select { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 16px; outline: none; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .toggle button { border: 0; background: transparent; border-radius: 9px; padding: 9px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .toggle button.on { background: var(--text); color: #000; }
+  table.z { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.z td { padding: 7px 0; border-top: 1px solid var(--line); }
+  table.z td:last-child { text-align: right; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="top">
+    <div class="word">RIDE<span>84</span><span class="proto">Prototype</span></div>
+    <div class="avatar" id="avatarBtn" title="My profile">R</div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="view on" id="v-home">
+      <div class="card count">
+        <p class="label">Next event countdown</p>
+        <div class="ev" id="evName">—</div>
+        <div class="cd" id="cd"></div>
+        <p class="dim" id="evDate" style="margin:10px 0 0"></p>
+      </div>
+      <p class="label">Today's training</p>
+      <div class="card" id="today"></div>
+      <p class="label">Tomorrow's training</p>
+      <div class="card" id="tomorrow"></div>
+      <p class="note">Your plan is calculated from your own numbers (FTP or max heart rate and hours per week). No AI involved.</p>
+    </section>
+
+    <!-- TRAINING PLAN -->
+    <section class="view" id="v-plan">
+      <div class="seg" id="seg">
+        <button data-p="maintenance">Maintenance<small>stay fit</small></button>
+        <button data-p="criterium">Criterium<small>≤ 60 min race</small></button>
+        <button data-p="century">Century<small>100 miles</small></button>
+      </div>
+      <div class="month">
+        <button id="mPrev" aria-label="Previous month">‹</button>
+        <b id="mTitle"></b>
+        <button id="mNext" aria-label="Next month">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend">
+        <span><i style="background:var(--z2)"></i>Easy</span>
+        <span><i style="background:var(--z3)"></i>Tempo</span>
+        <span><i style="background:var(--z4)"></i>Threshold</span>
+        <span><i style="background:var(--z5)"></i>Hard</span>
+        <span><i style="background:var(--accent);border-radius:2px"></i>Event</span>
+      </div>
+      <p class="label" id="selLabel"></p>
+      <div class="card" id="selDay"></div>
+    </section>
+
+    <!-- GROUPS -->
+    <section class="view" id="v-groups">
+      <h2>Search for group rides</h2>
+      <form class="search" id="gForm">
+        <input id="gQ" placeholder="Zip code, city or state" autocomplete="off" enterkeyhint="search">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <div id="gList"></div>
+    </section>
+
+    <!-- EVENTS -->
+    <section class="view" id="v-events">
+      <h2>Events</h2>
+      <form class="search" id="eForm">
+        <input id="eQ" placeholder="Explore events near you" autocomplete="off" enterkeyhint="search">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <div id="eList"></div>
+      <p class="note">Sample events from Diego's sketch. Dates are examples.</p>
+    </section>
+
+    <!-- STORE -->
+    <section class="view" id="v-store">
+      <h2>Store</h2>
+      <div class="chips" id="chips">
+        <button data-c="all" class="on">All</button>
+        <button data-c="clothing">Clothing</button>
+        <button data-c="acc">Bike Accessories</button>
+      </div>
+      <div class="grid2" id="prods"></div>
+      <p class="note">Products and prices coming soon. Members pay less.</p>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Training Plan</button>
+    <button data-v="groups"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 3.5-4S22 18 22 20"/></svg>Groups</button>
+    <button data-v="events"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Events</button>
+    <button data-v="store"><svg viewBox="0 0 24 24"><path d="M4 7h16l-1.5 13h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Store</button>
+  </nav>
+</div>
+
+<!-- PROFILE SHEET -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2>My profile</h2>
+  <div class="field"><label>Name</label><input id="pName" placeholder="Your name"></div>
+  <div class="field"><label>I train with</label>
+    <div class="toggle" id="pMode"><button data-m="power">Power meter</button><button data-m="hr">Heart rate</button></div>
+  </div>
+  <div class="two">
+    <div class="field" id="fFtp"><label>FTP (watts)</label><input id="pFtp" type="number" inputmode="numeric" min="80" max="500"></div>
+    <div class="field" id="fHr"><label>Max heart rate</label><input id="pHr" type="number" inputmode="numeric" min="120" max="220"></div>
+    <div class="field"><label>Hours per week</label>
+      <select id="pHours"><option value="3">3 h</option><option value="5">5 h</option><option value="7">7 h</option><option value="10">10 h</option></select></div>
+  </div>
+  <div class="two">
+    <div class="field"><label>My event</label><input id="pEv" placeholder="Event name"></div>
+    <div class="field"><label>Event date</label><input id="pEvD" type="date"></div>
+  </div>
+  <p class="label" style="margin-top:6px">My zones</p>
+  <div class="card" style="padding:4px 16px"><table class="z" id="zt"></table></div>
+  <p class="dim">Don't know your FTP? Ride 20 minutes as hard as you can hold steady. Your FTP is about 95% of that average power.</p>
+  <button class="btn solid full" id="pSave">Save</button>
+  <button class="btn ghost full" id="pReset">Reset prototype</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'r84proto.v1';
+  var DAY = 86400000;
+
+  // ---------- state ----------
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function parseYmd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function mondayOf(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); var k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
+  function today0() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+
+  var DEFAULT = { name: '', mode: 'power', ftp: 220, hr: 180, hours: 7, plan: 'century',
+                  ev: 'Six Gap Century', evDate: '2027-07-07', start: ymd(mondayOf(today0())), done: {} };
+  var S;
+  try { S = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = Object.assign({}, DEFAULT); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // ---------- zones ----------
+  var ZP = [[0, .55], [.56, .75], [.76, .90], [.91, 1.05], [1.06, 1.20], [1.21, 1.50]];   // % of FTP
+  var ZH = [[.50, .60], [.60, .70], [.70, .80], [.80, .90], [.90, .95], [.95, 1.00]];      // % of max HR
+  var ZNAME = ['Recovery', 'Endurance', 'Tempo', 'Threshold', 'VO2 max', 'Sprint'];
+  function zRange(z) {
+    var r = (S.mode === 'power' ? ZP : ZH)[z - 1], base = S.mode === 'power' ? +S.ftp : +S.hr, u = S.mode === 'power' ? ' W' : ' bpm';
+    if (S.mode === 'power' && z === 1) return '< ' + Math.round(base * r[1]) + u;
+    if (S.mode === 'power' && z === 6) return '> ' + Math.round(base * r[0]) + u;
+    return Math.round(base * r[0]) + '–' + Math.round(base * r[1]) + u;
+  }
+
+  // ---------- workouts (all deterministic) ----------
+  function S1(min, z) { return { min: min, z: z }; }
+  function blk(reps, steps) { return { reps: reps, steps: steps }; }
+  function r5(x) { return Math.max(5, Math.round(x / 5) * 5); }
+  var W = {
+    rest: function () { return { name: 'Rest day', rest: true, desc: 'Recover. Sleep, eat well, stretch.' }; },
+    recovery: function (f) { return { name: 'Recovery Spin', desc: 'Very easy. Just get the legs moving.', blocks: [blk(1, [S1(r5(30 * f), 1)])] }; },
+    ez: function (f) { return { name: 'EZ Ride', desc: 'Easy aerobic ride. You can talk the whole time.', blocks: [blk(1, [S1(5, 1), S1(r5(45 * f), 2), S1(10, 1)])] }; },
+    endurance: function (f, m) { return { name: 'Endurance Ride', desc: 'Steady Zone 2. Builds your engine.', blocks: [blk(1, [S1(10, 1), S1(r5((m || 60) * f), 2), S1(10, 1)])] }; },
+    tempo: function (f) { return { name: 'Tempo Ride', desc: 'Comfortably hard. Short sentences only.', blocks: [blk(1, [S1(10, 1), S1(10, 2)]), blk(f >= 1 ? 3 : 2, [S1(12, 3), S1(5, 1)]), blk(1, [S1(10, 1)])] }; },
+    sweetspot: function (f) { return { name: 'Sweet Spot', desc: 'Upper tempo, just under threshold. Big bang for your time.', blocks: [blk(1, [S1(10, 1), S1(10, 2)]), blk(f >= 1 ? 3 : 2, [S1(12, 4), S1(5, 1)]), blk(1, [S1(10, 1)])] }; },
+    threshold: function (f) { return { name: 'Threshold Intervals', desc: 'Hard and steady. Raises your FTP.', blocks: [blk(1, [S1(15, 2)]), blk(f >= 1 ? 4 : 3, [S1(8, 4), S1(4, 1)]), blk(1, [S1(10, 1)])] }; },
+    vo2: function (f) { return { name: 'VO2 Max Intervals', desc: 'Very hard 3-minute efforts. Full recovery between.', blocks: [blk(1, [S1(15, 2)]), blk(f >= 1 ? 5 : 4, [S1(3, 5), S1(3, 1)]), blk(1, [S1(10, 1)])] }; },
+    sprints: function () { return { name: 'Crit Sprints', desc: 'Race-like surges. Max effort, then spin easy.', blocks: [blk(1, [S1(15, 2)]), blk(8, [S1(0.5, 6), S1(4.5, 1)]), blk(1, [S1(5, 1)])] }; },
+    openers: function () { return { name: 'Openers', desc: 'Short and sharp. Wakes the legs before the event.', blocks: [blk(1, [S1(15, 2)]), blk(3, [S1(1, 5), S1(3, 1)]), blk(1, [S1(5, 1)])] }; },
+    group: function () { return { name: 'Ride84 Saturday Ride', desc: '7:00 AM from Grit Bike Lab, Weston Town Center. A & B 45 miles, C at 7:05.', group: true, blocks: [blk(1, [S1(15, 2), S1(120, 3), S1(15, 1)])] }; },
+    long: function (f, m) { return { name: 'Long Ride', desc: 'Your key Century ride. Eat and drink every 20 minutes.', blocks: [blk(1, [S1(10, 1), S1(r5(m * f), 2), S1(10, 1)])] }; },
+    event: function () { return { name: S.ev || 'Event day', event: true, desc: 'Event day! Start easy, eat early, enjoy it.' }; }
+  };
+  function totalMin(w) { if (!w.blocks) return 0; return w.blocks.reduce(function (a, b) { return a + b.reps * b.steps.reduce(function (s, x) { return s + x.min; }, 0); }, 0); }
+  function maxZone(w) { var z = 0; (w.blocks || []).forEach(function (b) { if (b.reps > 0) b.steps.forEach(function (x) { if (x.min >= 1 || x.z === 6) z = Math.max(z, x.z); }); }); return w.group ? 3 : z; }
+
+  // ---------- plan engine ----------
+  // phases: base / build / peak / taper / recovery / event week / maintain
+  function planInfo(date) {
+    var start = parseYmd(S.start), f = S.hours / 7;
+    if (date < start) return null;
+    var week = Math.floor((mondayOf(date) - start) / (7 * DAY) + 0.01);
+    var dow = (date.getDay() + 6) % 7; // 0 Mon … 6 Sun
+    var evD = S.evDate ? parseYmd(S.evDate) : null;
+    var useEvent = S.plan !== 'maintenance' && evD && evD >= start;
+    var phase, totalWeeks = null;
+    if (useEvent) {
+      totalWeeks = Math.floor((mondayOf(evD) - start) / (7 * DAY) + 0.01) + 1;
+      if (date > evD) return { phase: 'After event', week: week, total: totalWeeks, w: dow === 6 || dow === 0 ? W.rest() : W.ez(f) };
+      if (+date === +evD) return { phase: 'Event day', week: week, total: totalWeeks, w: W.event() };
+      var left = totalWeeks - 1 - week;
+      if (left === 0) phase = 'Event week';
+      else if (left === 1) phase = 'Taper';
+      else if (week % 4 === 3) phase = 'Recovery';
+      else { var p = week / Math.max(1, totalWeeks - 2); phase = p < 0.45 ? 'Base' : p < 0.8 ? 'Build' : 'Peak'; }
+    } else {
+      phase = week % 4 === 3 ? 'Recovery' : 'Maintain';
+    }
+    return { phase: phase, week: week, total: totalWeeks, w: dayWorkout(S.plan, phase, dow, week, f) };
+  }
+
+  function dayWorkout(plan, phase, dow, week, f) {
+    if (dow === 0 || dow === 4) return W.rest();                       // Mon, Fri
+    if (phase === 'Event week') return [null, W.openers(), W.ez(0.7), W.openers(), null, W.recovery(1), W.recovery(1)][dow];
+    if (phase === 'Recovery' || phase === 'Taper') {
+      var g = phase === 'Taper' ? 0.7 : 0.6;
+      return [null, W.ez(g), W.recovery(1), plan === 'criterium' ? W.openers() : W.tempo(g), null, W.group(), W.endurance(g, 60)][dow];
+    }
+    if (dow === 5) return W.group();                                   // Saturday = Ride84
+    if (plan === 'maintenance') return [null, W.sweetspot(f), W.ez(f), W.endurance(f, 60), null, null, W.endurance(f, 90)][dow];
+    if (plan === 'criterium') {
+      var c = { Base: [W.endurance(f, 45), W.ez(f), W.tempo(f), W.endurance(f, 75)],
+                Build: [W.vo2(f), W.ez(f), W.threshold(f), W.endurance(f, 75)],
+                Peak: [W.sprints(), W.ez(f), W.vo2(f), W.endurance(f, 60)] }[phase];
+      return [null, c[0], c[1], c[2], null, null, c[3]][dow];
+    }
+    // century: long Sunday ride grows ~15 min a week, 90 → 270 min
+    var longMin = Math.min(270, 90 + week * 15);
+    var k = { Base: [W.endurance(f, 60), W.ez(f), W.tempo(f)],
+              Build: [W.sweetspot(f), W.ez(f), W.tempo(f)],
+              Peak: [W.threshold(f), W.ez(f), W.sweetspot(f)] }[phase];
+    return [null, k[0], k[1], k[2], null, null, W.long(f, longMin)][dow];
+  }
+
+  // ---------- render helpers ----------
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function zc(z) { return 'var(--z' + z + ')'; }
+  function fmtMin(m) { if (m < 1) return Math.round(m * 60) + ' s'; var h = Math.floor(m / 60), r = Math.round(m % 60); return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; }
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DOW = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  function workoutHTML(info, date, withDone) {
+    if (!info) return '<p class="rest">Your plan starts on ' + esc(parseYmd(S.start).toDateString()) + '.</p>';
+    var w = info.w, key = ymd(date), html = '';
+    var ph = info.total ? 'Week ' + (info.week + 1) + ' of ' + info.total + ' · ' + info.phase : 'Week ' + (info.week + 1) + ' · ' + info.phase;
+    html += '<span class="phase">' + esc(ph) + '</span>';
+    if (w.rest || w.event) {
+      html += '<div class="wo-name">' + esc(w.name) + '</div><p class="desc" style="margin-top:6px">' + esc(w.desc) + '</p>';
+      return html;
+    }
+    var tot = totalMin(w);
+    html += '<div class="wo-head"><div class="wo-name">' + esc(w.name) + '</div><div class="wo-min">' + fmtMin(tot) + '</div></div>';
+    html += '<p class="desc">' + esc(w.desc) + '</p>';
+    // intensity bar
+    html += '<div class="bar">';
+    w.blocks.forEach(function (b) { for (var i = 0; i < b.reps; i++) b.steps.forEach(function (x) { html += '<i style="flex:' + x.min + ';background:' + zc(x.z) + ';height:' + (30 + x.z * 12) + '%"></i>'; }); });
+    html += '</div><ul class="steps">';
+    w.blocks.forEach(function (b) {
+      if (b.reps > 1) html += '<li class="rep">Repeat ' + b.reps + ' times</li>';
+      b.steps.forEach(function (x) {
+        html += '<li' + (b.reps > 1 ? ' style="padding-left:12px"' : '') + '><span class="zchip" style="background:' + zc(x.z) + '">Z' + x.z + '</span>' +
+                '<span>' + fmtMin(x.min) + ' · ' + ZNAME[x.z - 1] + '</span><span class="w">' + zRange(x.z) + '</span></li>';
+      });
+    });
+    html += '</ul>';
+    if (withDone) {
+      var d = !!S.done[key];
+      html += '<button class="btn full ' + (d ? 'done' : 'solid') + '" data-done="' + key + '">' + (d ? '✓ Done' : 'Mark as done') + '</button>';
+    }
+    return html;
+  }
+
+  // ---------- HOME ----------
+  function renderCountdown() {
+    var el = document.getElementById('cd');
+    document.getElementById('evName').textContent = S.ev || 'Pick your next event';
+    if (!S.evDate) { el.innerHTML = ''; document.getElementById('evDate').textContent = 'Set your event in your profile or in Events.'; return; }
+    var target = parseYmd(S.evDate), now = new Date();
+    if (target <= now) { el.innerHTML = '<div style="grid-column:1/-1"><b>🏁</b><span>Event day passed</span></div>'; return; }
+    var a = new Date(now), months = 0;
+    while (true) { var t = new Date(a); t.setMonth(t.getMonth() + 1); if (t <= target) { a = t; months++; } else break; }
+    var ms = target - a, days = Math.floor(ms / DAY), hours = Math.floor((ms % DAY) / 3600000);
+    el.innerHTML = '<div><b>' + months + '</b><span>Months</span></div><div><b>' + days + '</b><span>Days</span></div><div><b>' + hours + '</b><span>Hours</span></div>';
+    document.getElementById('evDate').textContent = target.toDateString();
+  }
+  function renderHome() {
+    renderCountdown();
+    var t = today0(), m = new Date(t.getTime() + DAY);
+    document.getElementById('today').innerHTML = workoutHTML(planInfo(t), t, true);
+    document.getElementById('tomorrow').innerHTML = workoutHTML(planInfo(m), m, false);
+  }
+
+  // ---------- PLAN ----------
+  var viewMonth = (function () { var t = today0(); return new Date(t.getFullYear(), t.getMonth(), 1); })();
+  var selDate = today0();
+  function renderPlan() {
+    document.querySelectorAll('#seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.p === S.plan); });
+    document.getElementById('mTitle').textContent = MONTHS[viewMonth.getMonth()] + ' ' + viewMonth.getFullYear();
+    var html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d) { return '<div class="dow">' + d + '</div>'; }).join('');
+    var first = mondayOf(viewMonth), t = today0(), evD = S.evDate ? S.evDate : '';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+      if (i >= 35 && d.getMonth() !== viewMonth.getMonth()) break;
+      var out = d.getMonth() !== viewMonth.getMonth(), key = ymd(d), info = out ? null : planInfo(d);
+      var cls = (out ? ' out' : '') + (+d === +t ? ' today' : '') + (+d === +selDate ? ' sel' : '') + (key === evD && S.plan !== 'maintenance' ? ' ev' : '');
+      var dot = '';
+      if (info && !info.w.rest && !info.w.event) dot = '<i class="dot" style="background:' + zc(Math.max(2, maxZone(info.w))) + '"></i>';
+      else dot = '<i class="dot"></i>';
+      html += '<button class="' + cls.trim() + '" data-d="' + key + '">' + d.getDate() + dot + (S.done[key] ? '<span class="ok">✓</span>' : '') + '</button>';
+    }
+    document.getElementById('cal').innerHTML = html;
+    document.getElementById('selLabel').textContent = DOW[(selDate.getDay() + 6) % 7] + ', ' + MONTHS[selDate.getMonth()] + ' ' + selDate.getDate();
+    document.getElementById('selDay').innerHTML = workoutHTML(planInfo(selDate), selDate, +selDate <= +today0());
+  }
+
+  // ---------- GROUPS ----------
+  var GROUPS = [{ name: 'Ride84', where: 'Weston, FL 33326', keys: 'ride84 ride 84 weston fl florida broward 33326 33327 33331 33332 davie sunrise plantation',
+                  when: 'Every Saturday · 7:00 AM', place: 'Grit Bike Lab, Weston Town Center',
+                  items: ['A & B groups: 45 miles, 7:00 AM', 'C group: 7:05 AM', '5K run: 9:00 AM', 'Stay for the after: raffles, drinks, discounts'] }];
+  function renderGroups(q) {
+    var el = document.getElementById('gList'); q = (q || '').trim().toLowerCase();
+    var res = !q ? GROUPS : GROUPS.filter(function (g) { return q.split(/[\s,]+/).filter(Boolean).every(function (w) { return g.keys.indexOf(w) >= 0; }); });
+    if (!res.length) {
+      el.innerHTML = '<div class="card empty"><b>No group rides here yet.</b><p class="dim">Know one? Organizers will be able to add their group ride for free.</p><button class="btn ghost" type="button" id="addG">Add a group ride</button></div>';
+      document.getElementById('addG').onclick = function () { this.outerHTML = '<p class="dim">Thanks! In the real app this sends the ride to us for review.</p>'; };
+      return;
+    }
+    el.innerHTML = res.map(function (g) {
+      var on = !!S.riding;
+      return '<div class="card grp"><span class="pill y">Featured</span><span class="pill">' + esc(g.when) + '</span><h3 style="margin-top:10px">' + esc(g.name) + '</h3>' +
+             '<div class="dim">' + esc(g.place) + ' · ' + esc(g.where) + '</div><ul>' + g.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+             '<button class="btn full ' + (on ? 'done' : 'solid') + '" id="ridingBtn">' + (on ? "✓ I'm riding this Saturday" : "I'm riding") + '</button></div>';
+    }).join('');
+    var rb = document.getElementById('ridingBtn');
+    if (rb) rb.onclick = function () { S.riding = !S.riding; save(); renderGroups(document.getElementById('gQ').value); };
+  }
+
+  // ---------- EVENTS ----------
+  var EVENTS = [
+    { name: 'Six Gap Century', place: 'Georgia', date: '2027-07-07', type: 'Century' },
+    { name: 'OMG Century', place: 'Florida', date: '2027-08-08', type: 'Century' },
+    { name: 'Ride84 GoPro Ride', place: 'Weston, FL', date: '2027-09-09', type: 'Group ride' },
+    { name: 'Markham Park MTB', place: 'Weston, FL', date: '2029-09-09', type: 'MTB' }
+  ];
+  function renderEvents(q) {
+    q = (q || '').trim().toLowerCase();
+    var res = EVENTS.filter(function (e) { return !q || (e.name + ' ' + e.place + ' ' + e.type).toLowerCase().indexOf(q) >= 0; });
+    var el = document.getElementById('eList');
+    if (!res.length) { el.innerHTML = '<div class="card empty">No events found.</div>'; return; }
+    el.innerHTML = res.map(function (e, i) {
+      var d = parseYmd(e.date), mine = S.ev === e.name && S.evDate === e.date;
+      return '<div class="card"><div class="row"><div class="date-tile"><span>' + MONTHS[d.getMonth()].slice(0, 3) + '</span><b>' + d.getDate() + '</b><span style="color:var(--dim)">' + d.getFullYear() + '</span></div>' +
+             '<div style="flex:1"><div class="ev-name">' + esc(e.name) + '</div><div class="dim">' + esc(e.place) + '</div><span class="pill" style="margin-top:6px">' + esc(e.type) + '</span></div></div>' +
+             '<button class="btn full ' + (mine ? 'done' : 'ghost') + '" data-ev="' + EVENTS.indexOf(e) + '">' + (mine ? '✓ My event' : 'Set as my event') + '</button></div>';
+    }).join('');
+  }
+
+  // ---------- STORE ----------
+  var PRODUCTS = [
+    { n: 'Ride84 Jersey', c: 'clothing' }, { n: 'Ride84 Bib Shorts', c: 'clothing' }, { n: 'Ride84 Socks', c: 'clothing' }, { n: 'Ride84 Cap', c: 'clothing' },
+    { n: 'Ride84 Run Shirt', c: 'clothing' }, { n: 'Water Bottle', c: 'acc' }, { n: 'Saddle Bag', c: 'acc' }, { n: 'Bike Lights', c: 'acc' }
+  ];
+  var storeCat = 'all';
+  function renderStore() {
+    document.querySelectorAll('#chips button').forEach(function (b) { b.classList.toggle('on', b.dataset.c === storeCat); });
+    document.getElementById('prods').innerHTML = PRODUCTS.filter(function (p) { return storeCat === 'all' || p.c === storeCat; }).map(function (p) {
+      return '<div class="prod"><div class="img"><span>R<em>84</em></span></div><div class="t"><b>' + esc(p.n) + '</b><span>Coming soon</span></div></div>';
+    }).join('');
+  }
+
+  // ---------- PROFILE ----------
+  function fillProfile() {
+    document.getElementById('pName').value = S.name || '';
+    document.getElementById('pFtp').value = S.ftp; document.getElementById('pHr').value = S.hr;
+    document.getElementById('pHours').value = String(S.hours);
+    document.getElementById('pEv').value = S.ev || ''; document.getElementById('pEvD').value = S.evDate || '';
+    setMode(S.mode, true);
+  }
+  function setMode(m, noSave) {
+    document.querySelectorAll('#pMode button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+    document.getElementById('fFtp').style.display = m === 'power' ? '' : 'none';
+    document.getElementById('fHr').style.display = m === 'hr' ? '' : 'none';
+    if (!noSave) S.mode = m;
+    renderZones();
+  }
+  function renderZones() {
+    var keep = { mode: S.mode, ftp: S.ftp, hr: S.hr };
+    S.mode = document.querySelector('#pMode button.on') ? document.querySelector('#pMode button.on').dataset.m : S.mode;
+    S.ftp = +document.getElementById('pFtp').value || S.ftp; S.hr = +document.getElementById('pHr').value || S.hr;
+    var html = '';
+    for (var z = 1; z <= 6; z++) html += '<tr><td><span class="zchip" style="background:' + zc(z) + ';display:inline-block;margin-right:8px">Z' + z + '</span>' + ZNAME[z - 1] + '</td><td>' + zRange(z) + '</td></tr>';
+    document.getElementById('zt').innerHTML = html;
+    S.mode = keep.mode; S.ftp = keep.ftp; S.hr = keep.hr;
+  }
+  function openSheet() { fillProfile(); document.getElementById('sheet').classList.add('on'); document.getElementById('sheetBg').classList.add('on'); }
+  function closeSheet() { document.getElementById('sheet').classList.remove('on'); document.getElementById('sheetBg').classList.remove('on'); }
+
+  function renderAvatar() { document.getElementById('avatarBtn').textContent = (S.name || 'R').trim().charAt(0).toUpperCase(); }
+  function renderAll() { renderAvatar(); renderHome(); renderPlan(); renderEvents(document.getElementById('eQ').value); renderStore(); renderGroups(document.getElementById('gQ').value); }
+
+  // ---------- events ----------
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('section.view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + b.dataset.v); });
+    window.scrollTo(0, 0);
+  });
+  document.addEventListener('click', function (e) {
+    var d = e.target.closest('[data-done]');
+    if (d) { var k = d.dataset.done; if (S.done[k]) delete S.done[k]; else S.done[k] = true; save(); renderHome(); renderPlan(); return; }
+    var ev = e.target.closest('[data-ev]');
+    if (ev) { var x = EVENTS[+ev.dataset.ev]; S.ev = x.name; S.evDate = x.date; if (/century/i.test(x.type) && S.plan === 'maintenance') S.plan = 'century'; save(); renderAll(); return; }
+  });
+  document.getElementById('seg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.plan = b.dataset.p; save(); renderAll(); });
+  document.getElementById('mPrev').onclick = function () { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); renderPlan(); };
+  document.getElementById('mNext').onclick = function () { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); renderPlan(); };
+  document.getElementById('cal').addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (!b) return; selDate = parseYmd(b.dataset.d); renderPlan(); });
+  document.getElementById('gForm').addEventListener('submit', function (e) { e.preventDefault(); document.getElementById('gQ').blur(); renderGroups(document.getElementById('gQ').value); });
+  document.getElementById('gQ').addEventListener('input', function () { renderGroups(this.value); });
+  document.getElementById('eForm').addEventListener('submit', function (e) { e.preventDefault(); document.getElementById('eQ').blur(); renderEvents(document.getElementById('eQ').value); });
+  document.getElementById('eQ').addEventListener('input', function () { renderEvents(this.value); });
+  document.getElementById('chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; storeCat = b.dataset.c; renderStore(); });
+  document.getElementById('avatarBtn').onclick = openSheet;
+  document.getElementById('sheetBg').onclick = closeSheet;
+  document.getElementById('pMode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setMode(b.dataset.m, true); });
+  ['pFtp', 'pHr'].forEach(function (id) { document.getElementById(id).addEventListener('input', renderZones); });
+  document.getElementById('pSave').onclick = function () {
+    S.name = document.getElementById('pName').value.trim();
+    S.mode = document.querySelector('#pMode button.on').dataset.m;
+    S.ftp = Math.min(500, Math.max(80, +document.getElementById('pFtp').value || S.ftp));
+    S.hr = Math.min(220, Math.max(120, +document.getElementById('pHr').value || S.hr));
+    S.hours = +document.getElementById('pHours').value;
+    S.ev = document.getElementById('pEv').value.trim(); S.evDate = document.getElementById('pEvD').value;
+    save(); closeSheet(); renderAll();
+  };
+  document.getElementById('pReset').onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} S = Object.assign({}, DEFAULT, { done: {} }); closeSheet(); renderAll(); };
+
+  renderAll();
+  setInterval(renderCountdown, 60000);
+  // open a tab straight from the link, e.g. app/#plan
+  var start = (location.hash || '').slice(1);
+  if (start === 'profile') openSheet();
+  else { var tb = document.querySelector('#tabs button[data-v="' + start + '"]'); if (tb) tb.click(); }
+})();
+</script>
+</body>
+</html>
